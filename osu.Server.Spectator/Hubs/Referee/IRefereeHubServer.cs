@@ -154,14 +154,29 @@ namespace osu.Server.Spectator.Hubs.Referee
         Task SetLockState(long roomId, SetLockStateRequest request);
 
         /// <summary>
+        /// Starts a user-defined timer.
+        /// Only one timer can be active in a room at a time.
+        /// If the caller attempts to start a timer while another timer is active in the room, the previous timer will be aborted.
+        /// Corresponds to the <c>!mp timer</c> command on bancho.
+        /// </summary>
+        Task StartTimer(long roomId, StartTimerRequest request);
+
+        /// <summary>
+        /// Stops any <see cref="StartTimer">user-defined timer</see>.
+        /// If there is no such timer, this is a no-op.
+        /// Partially corresponds to the <c>!mp aborttimer</c> command on bancho.
+        /// </summary>
+        Task StopTimer(long roomId);
+
+        /// <summary>
         /// Starts a match (immediately or with a countdown) in the given <paramref name="roomId"/>.
         /// Corresponds to the <c>!mp start</c> command on bancho.
         /// </summary>
         Task StartMatch(long roomId, StartGameplayRequest request);
 
         /// <summary>
-        /// Stops an ongoing match start countdown in the room with the given <paramref name="roomId"/>.
-        /// Corresponds to the <c>!mp aborttimer</c> command on bancho.
+        /// Stops <see cref="StartMatch">an ongoing match start countdown</see> in the room with the given <paramref name="roomId"/>.
+        /// Partially corresponds to the <c>!mp aborttimer</c> command on bancho.
         /// </summary>
         Task StopMatchCountdown(long roomId);
 

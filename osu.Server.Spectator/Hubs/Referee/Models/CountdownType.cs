@@ -3,6 +3,7 @@
 
 using System.Text.Json.Serialization;
 using JetBrains.Annotations;
+using osu.Server.Spectator.Hubs.Referee.Models.Requests;
 
 namespace osu.Server.Spectator.Hubs.Referee.Models
 {
@@ -24,5 +25,11 @@ namespace osu.Server.Spectator.Hubs.Referee.Models
         /// </summary>
         [JsonStringEnumMemberName("server_shutting_down")]
         ServerShuttingDown,
+        
+        /// <summary>
+        /// A timer was started via <see cref="StartTimerRequest"/>.
+        /// </summary>
+        [JsonStringEnumMemberName("timer")]
+        Timer,
     }
 }

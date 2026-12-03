@@ -31,6 +31,13 @@ namespace osu.Server.Spectator.Hubs.Referee.Models.Events
         [JsonPropertyName("type")]
         public CountdownType Type { get; set; }
 
+        /// <summary>
+        /// The reason for the countdown.
+        /// Only applicable and present if <see cref="Type"/> is <see cref="CountdownType.Timer"/>.
+        /// </summary>
+        [JsonPropertyName("reason")]
+        public string? Reason { get; set; }
+
         [JsonConstructor]
         public CountdownStoppedEvent()
         {
@@ -58,6 +65,11 @@ namespace osu.Server.Spectator.Hubs.Referee.Models.Events
 
                 case ServerShuttingDownCountdown:
                     result.Type = CountdownType.ServerShuttingDown;
+                    return result;
+
+                case TournamentCountdown tournamentCountdown:
+                    result.Type = CountdownType.Timer;
+                    result.Reason = tournamentCountdown.Reason;
                     return result;
 
                 default:

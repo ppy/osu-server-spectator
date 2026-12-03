@@ -775,6 +775,61 @@ namespace osu.Server.Spectator.Hubs.Referee
             }
         }
 
+        public async Task StartTimer(long roomId, StartTimerRequest request)
+        {
+            using (var userUsage = await refereeStates.GetForUse(Context.GetUserId()))
+            {
+                Debug.Assert(userUsage.Item != null);
+
+                ensureIsReferee(roomId, userUsage);
+
+                using (var roomUsage = await roomController.GetRoom(roomId))
+                {
+                    if (roomUsage.Item == null)
+                        ThrowHelper.ThrowRoomDoesNotExist();
+
+                    var user = roomUsage.Item.Users.SingleOrDefault(u => u.UserID == userUsage.Item.UserId);
+                    if (user == null)
+                        ThrowHelper.ThrowUserNotInRoom();
+
+                    string? reason = request.Reason;
+
+                    if (!string.IsNullOrEmpty(reason))
+                        reason = await chatFilters.FilterAsync(reason);
+
+                    var countdown = new TournamentCountdown
+                    {
+                        Reason = reason,
+                        TimeRemaining = TimeSpan.FromSeconds(request.Duration),
+                    };
+                    await roomUsage.Item.StartCountdown(countdown);
+                }
+            }
+        }
+
+        public async Task StopTimer(long roomId)
+        {
+            using (var userUsage = await refereeStates.GetForUse(Context.GetUserId()))
+            {
+                Debug.Assert(userUsage.Item != null);
+
+                ensureIsReferee(roomId, userUsage);
+
+                using (var roomUsage = await roomController.GetRoom(roomId))
+                {
+                    if (roomUsage.Item == null)
+                        ThrowHelper.ThrowRoomDoesNotExist();
+
+                    var user = roomUsage.Item.Users.SingleOrDefault(u => u.UserID == userUsage.Item.UserId);
+                    if (user == null)
+                        ThrowHelper.ThrowUserNotInRoom();
+
+                    var countdown = roomUsage.Item.FindCountdownOfType<TournamentCountdown>();
+                    await roomUsage.Item.StopCountdown(countdown);
+                }
+            }
+        }
+
         public async Task StartMatch(long roomId, StartGameplayRequest request)
         {
             using (var userUsage = await refereeStates.GetForUse(Context.GetUserId()))
