@@ -66,6 +66,76 @@ namespace osu.Server.Spectator.Tests.RankedPlay.Stages
         }
 
         [Fact]
+        public async Task PlacementMatchesRemainingDecrementedOnCompletedMatch()
+        {
+            MatchController.UserRatingsUpdated = false;
+
+            Database.Invocations.Clear();
+
+            Database.Setup(db => db.GetMatchmakingUserStatsAsync(It.Is<int>(id => id == USER_ID), It.IsAny<uint>(), It.IsAny<bool>()))
+                    .Returns<int, uint, bool>((userId, poolId, _) => Task.FromResult<matchmaking_user_stats?>(new matchmaking_user_stats
+                    {
+                        user_id = (uint)userId,
+                        pool_id = poolId,
+                        placement_matches_remaining = 5,
+                        placements_started_at = DateTimeOffset.UtcNow.AddHours(-1)
+                    }));
+
+            await MatchController.Stage.Enter();
+
+            Database.Verify(db => db.UpdateMatchmakingUserStatsAsync(
+                It.Is<matchmaking_user_stats>(stats => stats.user_id == USER_ID && stats.placement_matches_remaining == 4)
+            ), Times.Once);
+        }
+
+        [Fact]
+        public async Task PlacementsStartedAtClearedWhenPlacementsComplete()
+        {
+            MatchController.UserRatingsUpdated = false;
+
+            Database.Invocations.Clear();
+
+            Database.Setup(db => db.GetMatchmakingUserStatsAsync(It.Is<int>(id => id == USER_ID), It.IsAny<uint>(), It.IsAny<bool>()))
+                    .Returns<int, uint, bool>((userId, poolId, _) => Task.FromResult<matchmaking_user_stats?>(new matchmaking_user_stats
+                    {
+                        user_id = (uint)userId,
+                        pool_id = poolId,
+                        placement_matches_remaining = 1,
+                        placements_started_at = DateTimeOffset.UtcNow.AddHours(-1)
+                    }));
+
+            await MatchController.Stage.Enter();
+
+            Database.Verify(db => db.UpdateMatchmakingUserStatsAsync(
+                It.Is<matchmaking_user_stats>(stats => stats.user_id == USER_ID
+                                                       && stats.placement_matches_remaining == 0
+                                                       && stats.placements_started_at == null)
+            ), Times.Once);
+        }
+
+        [Fact]
+        public async Task PlacementsRemainCompleted()
+        {
+            MatchController.UserRatingsUpdated = false;
+
+            Database.Invocations.Clear();
+
+            await MatchController.Stage.Enter();
+
+            Database.Verify(db => db.UpdateMatchmakingUserStatsAsync(
+                It.Is<matchmaking_user_stats>(stats => stats.user_id == USER_ID
+                                                       && stats.placement_matches_remaining == 0
+                                                       && stats.placements_started_at == null)
+            ), Times.Once);
+
+            Database.Verify(db => db.UpdateMatchmakingUserStatsAsync(
+                It.Is<matchmaking_user_stats>(stats => stats.user_id == USER_ID_2
+                                                       && stats.placement_matches_remaining == 0
+                                                       && stats.placements_started_at == null)
+            ), Times.Once);
+        }
+
+        [Fact]
         public async Task ContinuesToEndedWhenAnyPlayerLeaves()
         {
             await Hub.LeaveRoom();

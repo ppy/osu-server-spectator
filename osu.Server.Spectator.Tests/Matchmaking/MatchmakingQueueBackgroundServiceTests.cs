@@ -17,13 +17,7 @@ namespace osu.Server.Spectator.Tests.Matchmaking
         public MatchmakingQueueBackgroundServiceTests()
         {
             Database.Setup(db => db.GetMatchmakingPoolAsync(It.IsAny<uint>()))
-                    .Returns<uint>(id => Task.FromResult<matchmaking_pool?>(new matchmaking_pool
-                    {
-                        id = id,
-                        name = $"pool-{id}",
-                        active = true,
-                        lobby_size = 2,
-                    }));
+                    .Returns<uint>(id => Task.FromResult<matchmaking_pool?>(createMockPool(id)));
 
             Database.Setup(db => db.GetRealtimeRoomAsync(0))
                     .Callback<long>(roomId => InitialiseRoom(roomId, 10))
@@ -34,6 +28,15 @@ namespace osu.Server.Spectator.Tests.Matchmaking
                         user_id = int.Parse(Hub.Context.UserIdentifier!),
                     });
         }
+
+        private matchmaking_pool createMockPool(uint id, uint placements = 0) => new matchmaking_pool
+        {
+            id = id,
+            name = $"pool-{id}",
+            active = true,
+            lobby_size = 2,
+            placement_matches = placements
+        };
 
         [Fact]
         public async Task AddToQueue()
@@ -203,6 +206,21 @@ namespace osu.Server.Spectator.Tests.Matchmaking
             await MatchmakingBackgroundService.DeclineInvitationAsync(UserStates.GetEntityUnsafe(USER_ID)!);
 
             User2Receiver.Verify(u => u.MatchmakingQueueStatusChanged(It.IsAny<MatchmakingQueueStatus.Searching>()), Times.Never);
+        }
+
+        [Theory]
+        [InlineData(0)]
+        [InlineData(5)]
+        public async Task NewMatchmakingUserStatsCreatedWithCorrectPlacementCount(uint placementCount)
+        {
+            Database.Setup(db => db.GetMatchmakingPoolAsync(It.Is<uint>(id => id == 121))).Returns<uint>(id => Task.FromResult<matchmaking_pool?>(createMockPool(id, placementCount)));
+            Database.Setup(db => db.GetMatchmakingUserStatsAsync(It.Is<int>(u => u == USER_ID), It.IsAny<uint>(), It.IsAny<bool>()))
+                    .Returns<int, uint, bool>((_, _, _) => Task.FromResult<matchmaking_user_stats?>(null));
+
+            await MatchmakingBackgroundService.AddToQueueAsync(UserStates.GetEntityUnsafe(USER_ID)!, 121);
+            await MatchmakingBackgroundService.ExecuteOnceAsync();
+
+            Database.Verify(db => db.UpdateMatchmakingUserStatsAsync(It.Is<matchmaking_user_stats>(stats => stats.placement_matches_remaining == placementCount)), Times.Once);
         }
     }
 }
