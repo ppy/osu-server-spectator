@@ -428,6 +428,13 @@ namespace osu.Server.Spectator.Hubs.Multiplayer.Matchmaking.RankedPlay
 
                         stats[i].EloData.ContestCount++;
                         stats[i].EloData.Rating = new EloRating(newRatings[i].Mu, newRatings[i].Sigma);
+
+                        if (stats[i].placement_matches_remaining > 0)
+                            stats[i].placement_matches_remaining--;
+
+                        if (stats[i].placement_matches_remaining == 0)
+                            stats[i].placements_started_at = null;
+
                         await db.UpdateMatchmakingUserStatsAsync(stats[i]);
 
                         State.Users[(int)stats[i].user_id].RatingAfter = (int)Math.Round(newRatings[i].Mu);

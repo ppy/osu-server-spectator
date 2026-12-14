@@ -17,6 +17,8 @@ namespace osu.Server.Spectator.Database.Models
         public uint first_placements { get; set; }
         public uint total_points { get; set; }
         public uint? rank { get; set; }
+        public uint placement_matches_remaining { get; set; }
+        public DateTimeOffset? placements_started_at { get; set; }
 
         public string elo_data
         {

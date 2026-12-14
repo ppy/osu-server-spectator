@@ -536,7 +536,9 @@ namespace osu.Server.Spectator.Hubs.Multiplayer.Matchmaking.Queue
                         {
                             InitialRating = new EloRating(eloEstimate),
                             Rating = new EloRating(eloEstimate)
-                        }
+                        },
+                        placement_matches_remaining = pool.placement_matches,
+                        placements_started_at = DateTimeOffset.UtcNow
                     });
                 }
 
