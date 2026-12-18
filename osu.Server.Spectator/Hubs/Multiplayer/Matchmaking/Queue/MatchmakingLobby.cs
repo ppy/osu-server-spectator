@@ -22,6 +22,11 @@ namespace osu.Server.Spectator.Hubs.Multiplayer.Matchmaking.Queue
         /// </summary>
         public required Func<int, MatchmakingQueue?> LookupQueue { get; init; }
 
+        /// <summary>
+        /// Retrieves the number of active matches for a given pool ID.
+        /// </summary>
+        public required Func<int, int> LookupMatchCount { get; init; }
+
         private readonly int poolId;
         private readonly IHubContext<MultiplayerHub> hub;
         private readonly IDatabaseFactory dbFactory;
@@ -150,7 +155,8 @@ namespace osu.Server.Spectator.Hubs.Multiplayer.Matchmaking.Queue
                 UserRating = userRating,
                 UserSigma = userSigma,
                 UserRank = userRank,
-                RecentMatches = matches
+                RecentMatches = matches,
+                OngoingMatches = LookupMatchCount(poolId)
             };
         }
     }

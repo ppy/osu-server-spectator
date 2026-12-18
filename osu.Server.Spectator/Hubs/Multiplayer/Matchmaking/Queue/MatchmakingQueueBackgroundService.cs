@@ -139,7 +139,9 @@ namespace osu.Server.Spectator.Hubs.Multiplayer.Matchmaking.Queue
 
                 MatchmakingLobby lobby = poolLobbies.GetOrAdd(poolId, _ => new MatchmakingLobby(poolId, hub, databaseFactory)
                 {
-                    LookupQueue = id => poolQueues.GetValueOrDefault(id)
+                    LookupQueue = id => poolQueues.GetValueOrDefault(id),
+                    LookupMatchCount = id => rooms.GetAllEntities().Select(kvp => kvp.Value)
+                                                  .Count(r => r.MatchController is IMatchmakingMatchController controller && controller.Pool.id == id)
                 });
 
                 await lobby.Add(state);

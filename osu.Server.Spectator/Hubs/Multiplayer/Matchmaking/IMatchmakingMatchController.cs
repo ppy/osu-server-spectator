@@ -9,6 +9,8 @@ namespace osu.Server.Spectator.Hubs.Multiplayer.Matchmaking
 {
     public interface IMatchmakingMatchController
     {
+        matchmaking_pool Pool { get; }
+
         Task Initialise(matchmaking_pool pool, MatchmakingQueueUser[] users, MatchmakingBeatmapSelector beatmapSelector, IMatchmakingQueueBackgroundService matchmakingService);
 
         void SkipToNextStage(out Task countdownTask);
