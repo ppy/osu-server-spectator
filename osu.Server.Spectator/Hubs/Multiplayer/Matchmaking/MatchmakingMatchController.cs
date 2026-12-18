@@ -98,13 +98,14 @@ namespace osu.Server.Spectator.Hubs.Multiplayer.Matchmaking
 
         public MultiplayerPlaylistItem CurrentItem => room.Playlist.Single(item => item.ID == room.Settings.PlaylistItemId);
 
+        public matchmaking_pool Pool { get; private set; } = null!;
+
         private readonly ServerMultiplayerRoom room;
         private readonly IDatabaseFactory dbFactory;
         private readonly MultiplayerEventDispatcher eventDispatcher;
         private readonly MatchmakingRoomState state;
         private readonly Dictionary<int, long> userPicks = new Dictionary<int, long>();
 
-        private uint poolId;
         private int joinedUserCount;
         private bool anyPlayerQuit;
         private bool statsUpdatePending = true;
@@ -126,7 +127,7 @@ namespace osu.Server.Spectator.Hubs.Multiplayer.Matchmaking
 
         public async Task Initialise(matchmaking_pool pool, MatchmakingQueueUser[] users, MatchmakingBeatmapSelector beatmapSelector, IMatchmakingQueueBackgroundService matchmakingService)
         {
-            poolId = pool.id;
+            Pool = pool;
 
             using (var db = dbFactory.GetInstance())
             {
@@ -420,10 +421,10 @@ namespace osu.Server.Spectator.Hubs.Multiplayer.Matchmaking
 
                 foreach (MatchmakingUser user in state.Users.Where(u => u.Points > 0).OrderBy(u => u.Placement))
                 {
-                    matchmaking_user_stats userStats = await db.GetMatchmakingUserStatsAsync(user.UserId, poolId) ?? new matchmaking_user_stats
+                    matchmaking_user_stats userStats = await db.GetMatchmakingUserStatsAsync(user.UserId, Pool.id) ?? new matchmaking_user_stats
                     {
                         user_id = (uint)user.UserId,
-                        pool_id = poolId
+                        pool_id = Pool.id
                     };
 
                     if (user.Placement == 1)
